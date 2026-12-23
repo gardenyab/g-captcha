@@ -2,16 +2,25 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Проверка капчи</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Проверка безопасности</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         :root {
             --bg-color: var(--tg-theme-bg-color, #ffffff);
             --text-color: var(--tg-theme-text-color, #000000);
-            --hint-color: var(--tg-theme-hint-color, #999999);
-            --button-color: var(--tg-theme-button-color, #3887be);
+            --hint-color: var(--tg-theme-hint-color, #8e8e93);
+            --button-color: var(--tg-theme-button-color, #3390ec);
             --button-text-color: var(--tg-theme-button-text-color, #ffffff);
+            --destructive-color: var(--tg-theme-destructive-text-color, #ff3b30);
+            --secondary-bg: var(--tg-theme-secondary-bg-color, #f4f4f5);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
         }
 
         body {
@@ -20,128 +29,261 @@
             color: var(--text-color);
             display: flex;
             flex-direction: column;
+            min-height: 100vh;
+            min-height: 100dvh;
+            padding: 24px 20px;
+        }
+
+        .content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
-            height: 100vh;
-            margin: 0;
-            padding: 20px;
-            box-sizing: border-box;
-        }
-
-        .card {
             text-align: center;
-            max-width: 320px;
+            max-width: 340px;
             width: 100%;
-            padding: 24px;
-            box-sizing: border-box;
+            margin: 0 auto;
         }
 
-        h2 {
-            font-size: 20px;
+        .icon {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 20px;
+            color: var(--button-color);
+            transition: color 0.2s ease;
+        }
+
+        .icon .icon-cross {
+            display: none;
+        }
+
+        .icon.error {
+            color: var(--destructive-color);
+        }
+
+        .icon.error .icon-check {
+            display: none;
+        }
+
+        .icon.error .icon-cross {
+            display: inline;
+        }
+
+        h1 {
+            font-size: 22px;
+            font-weight: 600;
             margin-bottom: 8px;
+            letter-spacing: -0.3px;
         }
 
-        p {
-            font-size: 14px;
+        .description {
+            font-size: 15px;
             color: var(--hint-color);
-            margin-bottom: 24px;
-            line-height: 1.4;
+            line-height: 1.45;
+            margin-bottom: 28px;
+        }
+
+        .captcha-container {
+            min-height: 65px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+        }
+
+        .status-box {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+            width: 100%;
         }
 
         .spinner {
-            display: none;
-            margin: 20px auto;
-            width: 32px;
-            height: 32px;
-            border: 3px solid var(--hint-color);
-            border-top: 3px solid var(--button-color);
+            width: 26px;
+            height: 26px;
+            border: 2.5px solid var(--secondary-bg);
+            border-top-color: var(--button-color);
             border-radius: 50%;
-            animation: spin 1s linear infinite;
+            animation: spin 0.75s linear infinite;
         }
 
         @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
+            to { transform: rotate(360deg); }
         }
 
         #status-text {
-            font-size: 14px;
-            margin-top: 15px;
+            font-size: 15px;
             font-weight: 500;
+            color: var(--text-color);
         }
 
-        .cf-turnstile {
-            display: flex;
-            justify-content: center;
-            margin: 0 auto;
+        #status-text.error-text {
+            color: var(--destructive-color);
+        }
+
+        .retry-btn {
+            display: none;
+            margin-top: 20px;
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            background-color: var(--button-color);
+            color: var(--button-text-color);
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .retry-btn:active {
+            opacity: 0.85;
+        }
+
+        .footer {
+            font-size: 13px;
+            color: var(--hint-color);
+            text-align: center;
+            padding-top: 16px;
         }
     </style>
 </head>
 <body>
 
-    <div class="card">
-        <h2 id="title"></h2>
-        <p id="description"></p>
-        <div class="cf-turnstile" 
-             data-sitekey="0x4AAAAAAFTCCh6gVu-7eYzM" 
-             data-callback="onCaptchaSuccess" 
-             data-language="ru"
-             data-theme="flexible">
+    <main class="content">
+        <svg class="icon" id="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path class="icon-check" d="m9 12 2 2 4-4"/>
+            <path class="icon-cross" d="m9.5 9.5 5 5m0-5-5 5"/>
+        </svg>
+
+        <h1 id="title"></h1>
+        <p class="description" id="description"></p>
+
+        <div class="captcha-container" id="captcha-box"></div>
+
+        <div class="status-box" id="status-box">
+            <div class="spinner" id="loading-spinner"></div>
+            <div id="status-text"></div>
         </div>
 
-        <div class="spinner" id="loading-spinner"></div>
-        <div id="status-text"></div>
-    </div>
+        <button class="retry-btn" id="retry-btn" type="button"></button>
+    </main>
+
+    <footer class="footer" id="footer-hint"></footer>
 
     <script>
+        const tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
+
         const urlParams = new URLSearchParams(window.location.search);
-        const lang = urlParams.get('lang') || 'ru';
+        const rawLang = (urlParams.get('lang') || tg.initDataUnsafe?.user?.language_code || 'ru').slice(0, 2).toLowerCase();
+
         const translations = {
             ru: {
                 title: 'Подтверждение',
-                description: 'Пожалуйста, пройдите проверку ниже, чтобы получить доступ к чату.',
-                sending: 'Проверка успешна, отправка данных...',
-                error: 'Ошибка отправки данных. Попробуйте снова.'
+                description: 'Пройдите проверку, чтобы получить доступ к чату.',
+                sending: 'Отправка данных...',
+                errorSend: 'Не удалось отправить данные.',
+                errorCaptcha: 'Ошибка загрузки проверки.',
+                expiredCaptcha: 'Срок проверки истек.',
+                retry: 'Повторить',
+                footer: 'Защита от ботов'
             },
             en: {
                 title: 'Verification',
-                description: 'Please complete the verification below to access the chat.',
-                sending: 'Verification successful, sending data...',
-                error: 'Error sending data. Please try again.'
+                description: 'Complete the check to access the chat.',
+                sending: 'Sending data...',
+                errorSend: 'Failed to send data.',
+                errorCaptcha: 'Verification failed to load.',
+                expiredCaptcha: 'Verification expired.',
+                retry: 'Retry',
+                footer: 'Bot protection'
             }
         };
-        const currentLang = Object.prototype.hasOwnProperty.call(translations, lang) ? lang : 'ru';
+
+        const currentLang = Object.prototype.hasOwnProperty.call(translations, rawLang) ? rawLang : 'ru';
         const text = translations[currentLang];
         const chatId = urlParams.get('chat_id') || null;
         const captchaId = urlParams.get('captcha_id') || null;
-        const tg = window.Telegram.WebApp;
 
         document.documentElement.lang = currentLang;
         document.title = text.title;
         document.getElementById('title').innerText = text.title;
         document.getElementById('description').innerText = text.description;
-        document.querySelector('.cf-turnstile').dataset.language = currentLang;
+        document.getElementById('retry-btn').innerText = text.retry;
+        document.getElementById('footer-hint').innerText = text.footer;
 
-        tg.expand();
-        function onCaptchaSuccess(token) {
-            document.querySelector('.cf-turnstile').style.display = 'none';
-            document.getElementById('loading-spinner').style.display = 'block';
-            document.getElementById('status-text').style.color = 'var(--text-color)';
-            document.getElementById('status-text').innerText = text.sending;
+        const icon = document.getElementById('icon');
+        const captchaBox = document.getElementById('captcha-box');
+        const statusBox = document.getElementById('status-box');
+        const spinner = document.getElementById('loading-spinner');
+        const statusText = document.getElementById('status-text');
+        const retryBtn = document.getElementById('retry-btn');
 
-            try {
-                tg.sendData(JSON.stringify({ 
-                    status: "success",
-                    token: token ,
-                    chatId: chatId,
-                    captchaId: captchaId
-                }));
-            } catch (e) {
-                document.getElementById('status-text').innerText = text.error;
-                document.getElementById('loading-spinner').style.display = 'none';
+        function setStatus(message, { loading = false, isError = false } = {}) {
+            captchaBox.style.display = 'none';
+            statusBox.style.display = 'flex';
+            spinner.style.display = loading ? 'block' : 'none';
+            statusText.innerText = message;
+            statusText.className = isError ? 'error-text' : '';
+            retryBtn.style.display = isError ? 'block' : 'none';
+            icon.classList.toggle('error', isError);
+        }
+
+        function resetView() {
+            icon.classList.remove('error');
+            statusBox.style.display = 'none';
+            retryBtn.style.display = 'none';
+            captchaBox.style.display = 'flex';
+            if (window.turnstile && widgetId !== null) {
+                window.turnstile.reset(widgetId);
             }
         }
+
+        retryBtn.addEventListener('click', resetView);
+
+        let widgetId = null;
+
+        window.onTurnstileLoad = function () {
+            const theme = tg.colorScheme === 'dark' ? 'dark' : 'light';
+            widgetId = window.turnstile.render('#captcha-box', {
+                sitekey: '0x4AAAAAAFTCCh6gVu-7eYzM',
+                language: currentLang,
+                theme: theme,
+                callback: function (token) {
+                    tg.HapticFeedback?.notificationOccurred('success');
+                    setStatus(text.sending, { loading: true });
+
+                    try {
+                        tg.sendData(JSON.stringify({
+                            status: 'success',
+                            token: token,
+                            chatId: chatId,
+                            captchaId: captchaId
+                        }));
+                    } catch (e) {
+                        tg.HapticFeedback?.notificationOccurred('error');
+                        setStatus(text.errorSend, { isError: true });
+                    }
+                },
+                'error-callback': function () {
+                    tg.HapticFeedback?.notificationOccurred('error');
+                    setStatus(text.errorCaptcha, { isError: true });
+                },
+                'expired-callback': function () {
+                    setStatus(text.expiredCaptcha, { isError: true });
+                }
+            });
+        };
+
+        const script = document.createElement('script');
+        script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit';
+        script.async = true;
+        script.defer = true;
+        document.head.appendChild(script);
     </script>
-    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </body>
 </html>
